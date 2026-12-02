@@ -1,0 +1,20 @@
+# Nothing much
+
+## Scene 1
+
+@ Bob
+Hi Fred.
+
+@ Fred
+Hi Bob. What's up?
+
+@ Bob
+Nothing much.
+
+@ Fred
+Then this isn't much of a script, is it?
+
+## Scene 2
+
+@ Fred
+(sits up) What a boring dream.

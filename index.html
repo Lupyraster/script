@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Read scripts, highlight a character's dialogue, and jump between scenes.">
+  <title>Script Reader</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="script-format.js" defer></script>
+  <script src="reader.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-titles">
+        <span class="brand" id="site-name">Script Reader</span>
+        <h1 id="script-title"></h1>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main class="paper" id="begin" aria-labelledby="script-title" tabindex="-1">
+      <div id="script-content"></div>
+    </main>
+
+    <aside class="controls" aria-label="Script controls">
+      <div class="file-actions">
+        <button type="button" class="button secondary" id="download" disabled>Download</button>
+        <button type="button" class="button primary" id="open-script">Open script</button>
+        <button class="button secondary" id="copy-link" type="button" aria-label="Copy script link" hidden>Copy link</button>
+      </div>
+      <div class="control-options" id="characters" role="group" aria-label="Characters" hidden></div>
+      <nav class="control-options" id="scenes" aria-label="Scenes" hidden></nav>
+    </aside>
+  </div>
+
+  <p id="notice" class="notice" role="status" hidden></p>
+  <div id="drop-overlay" class="drop-overlay" hidden><div>Drop your script here</div></div>
+
+  <dialog id="import-dialog" aria-label="Open script">
+    <div class="import-toolbar">
+      <div class="import-tabs" role="group" aria-label="Import method">
+        <button type="button" data-pane="file" aria-pressed="true">File</button>
+        <button type="button" data-pane="paste" aria-pressed="false">Paste</button>
+        <button type="button" data-pane="link" aria-pressed="false">Link</button>
+      </div>
+      <button type="button" class="close-button" id="close-dialog" aria-label="Close">×</button>
+    </div>
+    <div class="import-body">
+      <div id="pane-file" class="import-pane">
+        <div class="file-target">
+          <button type="button" class="button primary" id="pick-file">Choose file</button>
+          <p>Or drop a plain-text script anywhere on this page.</p>
+          <input type="file" id="file-input" accept=".txt,.md,.markdown,text/plain,text/markdown" hidden>
+        </div>
+      </div>
+      <form id="pane-paste" class="import-pane" hidden>
+        <textarea id="pasted-script" aria-label="Script text" rows="7" spellcheck="false" required placeholder="# Script title&#10;&#10;# First scene&#10;&#10;@ Character&#10;Your dialogue goes here."></textarea>
+        <button type="submit" class="button primary">Load Script</button>
+      </form>
+      <form id="pane-link" class="import-pane" hidden>
+        <label for="script-url">Link to a script</label>
+        <input type="url" id="script-url" placeholder="https://example.com/script.txt" required>
+        <p class="field-help">Use a direct file link that allows the reader to load it.</p>
+        <button type="submit" class="button primary" id="read-link">Load Script</button>
+      </form>
+      <div id="import-error" class="import-error" role="alert" hidden>
+        <p id="error-text"></p>
+        <a id="open-source" target="_blank" rel="noreferrer noopener" hidden>Open source in a new tab</a>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
