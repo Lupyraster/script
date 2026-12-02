@@ -23,6 +23,10 @@ let source = null;
 let selectedCharacter = null;
 let highlightTargets = new Map();
 let characterButtons = new Map();
+let sceneEntries = [];
+let currentScene = null;
+let sceneJump = null;
+let sceneFrame = 0;
 let request = null;
 let noticeTimer;
 let dragDepth = 0;
@@ -52,10 +56,12 @@ function updateStickyOffsets() {
   const style = document.documentElement.style;
   style.setProperty("--header-height", `${headerHeight}px`);
   style.setProperty("--controls-height", `${controlsHeight}px`);
+  scheduleSceneSelection();
 }
 
 function renderScript(text) {
-  const { title, characters, sections } = window.scriptFormat.parse(text);
+  const { parse, speechParts } = window.scriptFormat;
+  const { title, characters, sections } = parse(text);
   scriptTitle.textContent = title;
   scriptTitle.title = title;
   document.title = `${title} — ${siteName}`;
@@ -64,8 +70,11 @@ function renderScript(text) {
   sceneOptions.replaceChildren();
   highlightTargets = new Map();
   characterButtons = new Map();
+  sceneEntries = [];
+  currentScene = null;
+  sceneJump = null;
 
-  function addCharacter(character, label) {
+  for (const [character, label] of characters) {
     const button = element("button", "control-option", label);
     button.type = "button";
     button.setAttribute("aria-pressed", "false");
@@ -76,12 +85,6 @@ function renderScript(text) {
     characterButtons.set(character, button);
   }
 
-  if (characters.size) {
-    addCharacter(null, "All");
-    for (const [character, label] of characters) {
-      addCharacter(character, label);
-    }
-  }
   characterOptions.hidden = !characters.size;
   setHighlight(null);
 
@@ -90,30 +93,38 @@ function renderScript(text) {
     if (isOpening && !section.blocks.length && sections.length > 1) continue;
 
     const scene = element("section", "scene");
+    let anchor = byId("begin");
     if (!isOpening) {
-      const heading = element("h2", "scene-title", section.heading);
-      heading.id = section.id;
-      heading.tabIndex = -1;
-      scene.append(heading);
+      anchor = element("h2", "scene-title", section.heading);
+      anchor.id = section.id;
+      anchor.tabIndex = -1;
+      scene.append(anchor);
     }
 
     const link = element("a", "control-option", section.heading);
     link.href = `#${section.id}`;
-    link.addEventListener("click", () => {
-      byId(section.id).focus({ preventScroll: true });
+    const entry = { anchor, link };
+    link.addEventListener("click", (event) => {
+      if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+      anchor.focus({ preventScroll: true });
+      jumpToScene(entry);
     });
+    sceneEntries.push(entry);
     sceneOptions.append(link);
 
     for (const { character, lines } of section.blocks) {
-      const passage = lines.join("\n");
       if (character === null) {
-        scene.append(element("p", "direction", passage));
+        scene.append(element("p", "direction scene-direction", lines.join("\n")));
         continue;
       }
 
       const row = element("div", "speech");
       row.append(element("p", "speaker", characters.get(character)));
-      if (passage) row.append(element("p", "dialogue", passage));
+      for (const part of speechParts(lines)) {
+        row.append(element("p", part.kind, part.lines.join("\n")));
+      }
       scene.append(row);
       if (!highlightTargets.has(character)) highlightTargets.set(character, []);
       highlightTargets.get(character).push(row);
@@ -123,17 +134,57 @@ function renderScript(text) {
   sceneOptions.hidden = !sceneOptions.childElementCount;
   characterOptions.scrollLeft = 0;
   sceneOptions.scrollLeft = 0;
-  updateSceneSelection();
+}
+
+function setCurrentScene(entry) {
+  if (currentScene === entry) return;
+  currentScene?.link.removeAttribute("aria-current");
+  currentScene = entry;
+  currentScene?.link.setAttribute("aria-current", "location");
+}
+
+function jumpToScene(entry) {
+  entry.anchor.scrollIntoView({ block: "start" });
+  // Near the end, several headings may scroll to the same position.
+  sceneJump = { entry, scrollTop: document.scrollingElement.scrollTop };
+  setCurrentScene(entry);
 }
 
 function updateSceneSelection() {
-  for (const option of sceneOptions.children) {
-    if (option.hash === location.hash) {
-      option.setAttribute("aria-current", "location");
-    } else {
-      option.removeAttribute("aria-current");
-    }
+  if (!sceneEntries.length) return;
+
+  const page = document.scrollingElement;
+  const position = page.scrollTop;
+  if (sceneJump && Math.abs(position - sceneJump.scrollTop) < 1) {
+    setCurrentScene(sceneJump.entry);
+    return;
   }
+  sceneJump = null;
+
+  if (position > 0 && position + page.clientHeight >= page.scrollHeight - 1) {
+    setCurrentScene(sceneEntries.at(-1));
+    return;
+  }
+
+  let entry = sceneEntries[0];
+  const readingTop = parseFloat(getComputedStyle(entry.anchor).scrollMarginBlockStart) + 1;
+  for (const candidate of sceneEntries) {
+    if (candidate.anchor.getBoundingClientRect().top > readingTop) break;
+    entry = candidate;
+  }
+  setCurrentScene(entry);
+}
+
+function scheduleSceneSelection() {
+  if (sceneFrame) return;
+  sceneFrame = requestAnimationFrame(() => {
+    sceneFrame = 0;
+    updateSceneSelection();
+  });
+}
+
+function sceneFromHash() {
+  return sceneEntries.find((entry) => entry.link.hash === location.hash);
 }
 
 function showNotice(message) {
@@ -198,11 +249,12 @@ function displaySource(text, { fileName = null, hostedURL = null, updateAddress 
   download.disabled = false;
   updateStickyOffsets();
   if (importDialog.open) importDialog.close();
-  const target = byId(location.hash.slice(1));
-  if (target && byId("begin").contains(target)) {
-    target.scrollIntoView();
+  const entry = sceneFromHash();
+  if (entry) {
+    jumpToScene(entry);
   } else {
     window.scrollTo(0, 0);
+    updateSceneSelection();
   }
 }
 
@@ -359,7 +411,17 @@ copyLink.addEventListener("click", async () => {
 const stickySizes = new ResizeObserver(updateStickyOffsets);
 stickySizes.observe(siteHeader);
 stickySizes.observe(controls);
-window.addEventListener("hashchange", updateSceneSelection);
+window.addEventListener("scroll", scheduleSceneSelection, { passive: true });
+window.addEventListener("resize", scheduleSceneSelection);
+window.addEventListener("hashchange", () => {
+  const entry = sceneFromHash();
+  if (entry) {
+    jumpToScene(entry);
+  } else {
+    sceneJump = null;
+    scheduleSceneSelection();
+  }
+});
 
 function isFileDrag(event) {
   return Array.from(event.dataTransfer?.types ?? []).includes("Files");

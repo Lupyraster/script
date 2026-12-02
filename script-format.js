@@ -52,9 +52,37 @@
     return { title: title || "Begin", characters, sections };
   }
 
+  function isWholeParenthetical(line) {
+    const text = line.trim();
+    if (!text.startsWith("(") || !text.endsWith(")")) return false;
+
+    let depth = 0;
+    for (let index = 0; index < text.length - 1; index++) {
+      if (text[index] === "(") depth++;
+      if (text[index] === ")") depth--;
+      if (depth === 0) return false;
+    }
+    return depth === 1;
+  }
+
+  function speechParts(lines) {
+    const parts = [];
+    for (const line of lines) {
+      const kind = isWholeParenthetical(line) ? "direction" : "dialogue";
+      const part = parts.at(-1);
+      if (part?.kind === kind) {
+        part.lines.push(line);
+      } else {
+        parts.push({ kind, lines: [line] });
+      }
+    }
+    return parts;
+  }
+
+  const scriptFormat = { parse, speechParts };
   if (typeof module === "object" && module.exports) {
-    module.exports = { parse };
+    module.exports = scriptFormat;
   } else {
-    window.scriptFormat = { parse };
+    window.scriptFormat = scriptFormat;
   }
 })();

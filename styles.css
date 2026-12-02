@@ -101,7 +101,7 @@ a { color: var(--red); }
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(11rem, 14rem);
+  grid-template-columns: minmax(0, 1fr) minmax(11rem, 15rem);
   align-items: start;
   gap: 18px;
   padding-block: 24px 46px;
@@ -154,7 +154,9 @@ a { color: var(--red); }
   line-height: 1.45;
 }
 
-.direction { color: var(--gray); padding-block: 4px; }
+.direction { color: var(--gray); font-style: italic; }
+.scene-direction { margin-block: 8px; }
+.speech .direction { margin-block: 3px; }
 
 .controls {
   position: sticky;
