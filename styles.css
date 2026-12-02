@@ -100,11 +100,12 @@ a { color: var(--red); }
 .secondary:hover { background: var(--off-white); }
 
 .layout {
+  --layout-top: 24px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(11rem, 15rem);
   align-items: start;
   gap: 18px;
-  padding-block: 24px 46px;
+  padding-block: var(--layout-top) 46px;
 }
 
 .paper {
@@ -136,7 +137,13 @@ a { color: var(--red); }
 }
 
 .speech + .speech { margin-top: 3px; }
-.speech.is-highlighted { background: var(--red-soft); border-inline-start-color: var(--red); }
+.speech.is-highlighted,
+.control-option[aria-pressed="true"] {
+  --highlight-edge: color-mix(in srgb, var(--highlight-stroke) var(--highlight-strength), var(--surface));
+  background: color-mix(in srgb, var(--highlight-tint) var(--highlight-strength), var(--surface));
+}
+
+.speech.is-highlighted { border-inline-start-color: var(--highlight-edge); }
 
 .speaker {
   margin: 0;
@@ -160,10 +167,10 @@ a { color: var(--red); }
 
 .controls {
   position: sticky;
-  top: calc(var(--header-height) + 12px);
+  top: calc(var(--header-height) + var(--layout-top));
   display: grid;
   min-width: 0;
-  max-height: calc(100dvh - var(--header-height) - 24px);
+  max-height: calc(100dvh - var(--header-height) - var(--layout-top) - 12px);
   overflow: auto;
   scrollbar-width: thin;
   overscroll-behavior: contain;
@@ -182,6 +189,7 @@ a { color: var(--red); }
 }
 
 .control-options { border-top: 1px solid var(--border-light); }
+.file-actions .button { padding-inline: 7px; }
 
 .control-option {
   display: inline-flex;
@@ -203,7 +211,11 @@ a { color: var(--red); }
 }
 
 .control-option:hover { border-color: var(--red); }
-.control-option[aria-pressed="true"],
+.control-option[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--highlight-edge) 48%, var(--surface));
+  color: var(--text);
+}
+
 .control-option[aria-current="location"] {
   border-color: var(--selected-border);
   background: var(--red-soft);
@@ -342,14 +354,19 @@ dialog::backdrop { background: #31262670; }
   .header-titles { gap: 8px; }
   .brand { font-size: .8rem; }
   #script-title { padding-inline-start: 8px; font-size: 1.02rem; }
-  .layout { display: flex; flex-direction: column; gap: 10px; padding-block: 0 24px; }
+  .layout {
+    --layout-top: 0px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-block-end: 24px;
+  }
   .paper, .controls { width: 100%; }
   .scene { padding: 10px 12px; }
 
   .controls {
     order: -1;
     z-index: 4;
-    top: var(--header-height);
     border-top: 0;
     border-radius: 0 0 6px 6px;
     overflow: visible;

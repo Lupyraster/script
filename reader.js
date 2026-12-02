@@ -18,11 +18,19 @@ const dropOverlay = byId("drop-overlay");
 const notice = byId("notice");
 const siteName = document.title;
 const sampleURL = new URL("sample.txt", location.href);
+const highlightColors = [
+  { tint: "var(--red-soft)", stroke: "var(--red)" },
+  { tint: "#dfe9f4", stroke: "#486c94" },
+  { tint: "#f3edcb", stroke: "#856824" },
+  { tint: "#dfece0", stroke: "#4a7658" },
+  { tint: "#ebe3f1", stroke: "#775786" },
+  { tint: "#f4e3d5", stroke: "#96592f" },
+  { tint: "#e3e4e5", stroke: "#495057" },
+];
+const highlightSlots = new Map();
 
 let source = null;
-let selectedCharacter = null;
 let highlightTargets = new Map();
-let characterButtons = new Map();
 let sceneEntries = [];
 let currentScene = null;
 let sceneJump = null;
@@ -38,15 +46,30 @@ function element(tag, className, text) {
   return node;
 }
 
-function setHighlight(character) {
-  for (const row of highlightTargets.get(selectedCharacter) ?? []) {
-    row.classList.remove("is-highlighted");
+function toggleHighlight(character, button) {
+  const enabling = !highlightSlots.delete(character);
+  let color;
+  let strength = "";
+  if (enabling) {
+    const occupied = new Set(highlightSlots.values());
+    let slot = 0;
+    while (occupied.has(slot)) slot++;
+    highlightSlots.set(character, slot);
+
+    color = highlightColors[slot % highlightColors.length];
+    const cycle = Math.floor(slot / highlightColors.length);
+    strength = `${22 + 78 * 0.65 ** cycle}%`;
   }
-  characterButtons.get(selectedCharacter)?.setAttribute("aria-pressed", "false");
-  selectedCharacter = character;
-  characterButtons.get(character)?.setAttribute("aria-pressed", "true");
-  for (const row of highlightTargets.get(character) ?? []) {
-    row.classList.add("is-highlighted");
+
+  const rows = highlightTargets.get(character) ?? [];
+  for (const target of [button, ...rows]) {
+    target.style.setProperty("--highlight-tint", color?.tint ?? "");
+    target.style.setProperty("--highlight-stroke", color?.stroke ?? "");
+    target.style.setProperty("--highlight-strength", strength);
+  }
+  button.setAttribute("aria-pressed", String(enabling));
+  for (const row of rows) {
+    row.classList.toggle("is-highlighted", enabling);
   }
 }
 
@@ -69,7 +92,7 @@ function renderScript(text) {
   characterOptions.replaceChildren();
   sceneOptions.replaceChildren();
   highlightTargets = new Map();
-  characterButtons = new Map();
+  highlightSlots.clear();
   sceneEntries = [];
   currentScene = null;
   sceneJump = null;
@@ -78,15 +101,11 @@ function renderScript(text) {
     const button = element("button", "control-option", label);
     button.type = "button";
     button.setAttribute("aria-pressed", "false");
-    button.addEventListener("click", () => {
-      setHighlight(selectedCharacter === character ? null : character);
-    });
+    button.addEventListener("click", () => toggleHighlight(character, button));
     characterOptions.append(button);
-    characterButtons.set(character, button);
   }
 
   characterOptions.hidden = !characters.size;
-  setHighlight(null);
 
   for (const section of sections) {
     const isOpening = section.id === "begin";
@@ -206,7 +225,7 @@ function cancelRequest() {
   request?.abort();
   request = null;
   readLink.disabled = false;
-  readLink.textContent = "Load Script";
+  readLink.textContent = "Load script";
 }
 
 function beginRequest() {
